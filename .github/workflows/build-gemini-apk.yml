@@ -13,34 +13,39 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "21"
-      - name: Set up Node
-        uses: actions/setup-node@v4
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
         with:
-          node-version: "22"
-          cache: npm
-          cache-dependency-path: gemini/package.json
-      - name: Install web and Android dependencies
+          cmdline-tools-version: 13114758
+          accept-android-sdk-licenses: true
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+          tools: ""
+      - name: Install packages
         working-directory: gemini
         run: npm install
-      - name: Build game assets
+      - name: Build game
         working-directory: gemini
         run: npm run build
-      - name: Generate Capacitor Android project
+      - name: Generate Android wrapper
         working-directory: gemini
         run: npx cap add android
-      - name: Sync web assets
+      - name: Sync app
         working-directory: gemini
         run: npx cap sync android
       - name: Build debug APK
         working-directory: gemini/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleDebug
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
