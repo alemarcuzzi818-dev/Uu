@@ -1,0 +1,50 @@
+name: Build GEMINI Android APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "gemini/**"
+      - ".github/workflows/build-gemini-apk.yml"
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: gemini/package.json
+      - name: Install web and Android dependencies
+        working-directory: gemini
+        run: npm install
+      - name: Build game assets
+        working-directory: gemini
+        run: npm run build
+      - name: Generate Capacitor Android project
+        working-directory: gemini
+        run: npx cap add android
+      - name: Sync web assets
+        working-directory: gemini
+        run: npx cap sync android
+      - name: Build debug APK
+        working-directory: gemini/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --stacktrace
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GEMINI-Android-APK
+          path: gemini/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
