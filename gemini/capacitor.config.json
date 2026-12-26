@@ -1,0 +1,8 @@
+{
+  "appId": "com.gemini.despertardelagema",
+  "appName": "GEMINI - El despertar",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false
+  }
+}
