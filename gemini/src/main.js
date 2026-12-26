@@ -1,0 +1,40 @@
+import * as THREE from 'three';
+import './style.css';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91b8d0);scene.fog=new THREE.Fog(0x91b8d0,65,230);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd7edff,0x59614e,2));const sun=new THREE.DirectionalLight(0xffe7c2,2.4);sun.position.set(-35,65,25);sun.castShadow=true;scene.add(sun);
+const material=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(500,500),material(0x536f50));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const roadmat=material(0x252d37),line=material(0xe0d7ad),glass=material(0x75b7d0,.25,.25);
+for(let z=-100;z<=100;z+=34){const road=new THREE.Mesh(new THREE.PlaneGeometry(500,12),roadmat);road.rotation.x=-Math.PI/2;road.position.set(0,.025,z);scene.add(road);for(let x=-240;x<240;x+=12){const l=new THREE.Mesh(new THREE.BoxGeometry(5,.04,.16),line);l.position.set(x,.06,z);scene.add(l)}}
+for(let x=-100;x<=100;x+=34){const road=new THREE.Mesh(new THREE.PlaneGeometry(12,500),roadmat);road.rotation.x=-Math.PI/2;road.position.set(x,.03,0);scene.add(road)}
+for(let x=-85;x<=85;x+=17)for(let z=-85;z<=85;z+=17){if(Math.abs(x)<18&&Math.abs(z)<18)continue;const h=8+Math.random()*30,w=8+Math.random()*5;const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),material([0x536477,0x71808b,0x8b7969,0x35495e][Math.floor(Math.random()*4)],.75,.1));b.position.set(x,h/2,z);b.castShadow=true;b.receiveShadow=true;scene.add(b);for(let y=3;y<h-2;y+=4){const win=new THREE.Mesh(new THREE.BoxGeometry(w+.03,1.1,.08),glass);win.position.set(x,y,z+w/2+.05);scene.add(win)}}
+function person(name,color){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.85,5,10),material(color));body.position.y=1.25;body.castShadow=true;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),material(0xe0b38f));head.position.y=2.1;g.add(head);for(const s of [-1,1]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.16,.55,4,8),material(0x202b3b));leg.position.set(s*.2,.45,0);g.add(leg)}g.userData.name=name;return g}
+const colors={Luna:0x6755a1,Juan:0x9b3a35,Sara:0x3b9baf,Armando:0x4d7651};let selected='Luna',player=person('Luna',colors.Luna);scene.add(player);
+const npcs=[];for(let i=0;i<10;i++){const n=person(['Vecina','Mecánico','Guardia','Comerciante'][i%4],[0xb47a54,0x647b8e,0x44515e][i%3]);n.position.set((Math.random()-.5)*75,0,(Math.random()-.5)*75);scene.add(n);npcs.push(n)}
+const vehicles=[];function vehicle(type,x,z,color){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(type==='heli'?3.3:2.2,.8,type==='heli'?5:4),material(color,.35,.4));body.position.y=1;g.add(body);const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.65,.8,1.8),glass);cabin.position.set(0,1.65,-.25);g.add(cabin);if(type==='heli'){const rotor=new THREE.Mesh(new THREE.BoxGeometry(5,.08,.18),material(0x222831));rotor.position.y=2.25;g.add(rotor);g.userData.rotor=rotor}else for(const sx of [-1,1])for(const sz of [-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,12),material(0x111318));w.rotation.z=Math.PI/2;w.position.set(sx*1.12,.55,sz*1.25);g.add(w)}g.position.set(x,0,z);g.userData.type=type;scene.add(g);vehicles.push(g)}
+vehicle('car',8,4,0x9a2634);vehicle('car',-11,-5,0x1b7a9c);vehicle('heli',22,20,0x65745b);
+const gem=new THREE.Mesh(new THREE.IcosahedronGeometry(1.2,1),new THREE.MeshStandardMaterial({color:0x37eaff,emissive:0x087da8,emissiveIntensity:2,metalness:.5,roughness:.2}));gem.position.set(27,2,-24);scene.add(gem);const glow=new THREE.PointLight(0x26dfff,25,18);glow.position.copy(gem.position);scene.add(glow);
+let started=false,hasGem=false,driving=null,fly=false,move={x:0,y:0},running=false,velY=0,possessEnd=0;const $=id=>document.getElementById(id);
+function say(t){$('message').textContent=t}
+function selectCharacter(){scene.remove(player);player=person(selected,colors[selected]);scene.add(player);$('who').textContent=selected.toUpperCase();say(selected+' está listo. Encuentra la gema.')}
+document.querySelectorAll('[data-char]').forEach(b=>b.onclick=()=>{selected=b.dataset.char;document.querySelectorAll('[data-char]').forEach(x=>x.classList.toggle('active',x===b))});
+$('start').onclick=()=>{selectCharacter();started=true;$('menu').hidden=true;$('hud').hidden=false};
+$('change').onclick=()=>{$('menu').hidden=false};
+$('jump').onclick=()=>{if(player.position.y<.1)velY=9};
+$('run').onpointerdown=()=>running=true;$('run').onpointerup=()=>running=false;$('run').onpointerleave=()=>running=false;
+$('power').onclick=()=>{if(!hasGem){say('Primero encuentra la gema.');return}if(selected==='Luna'){const n=npcs.find(n=>n.position.distanceTo(player.position)<5);if(n){possessEnd=performance.now()+1200000;say('¡Posesión activada durante 20 minutos!')}else say('Acércate a un NPC para poseerlo.')}else if(selected==='Sara'){fly=!fly;say(fly?'¡Vuelo activado!':'Vuelo desactivado.')}else if(selected==='Juan'){say('¡Magia oscura! Velocidad aumentada.');player.userData.boost=8;setTimeout(()=>player.userData.boost=0,8000)}else say('¡Fuerza y resistencia aumentadas!')};
+$('vehicle').onclick=()=>{if(driving){driving=null;say('Saliste del vehículo.');return}const v=vehicles.find(v=>v.position.distanceTo(player.position)<6);if(v){driving=v;say(v.userData.type==='heli'?'Helicóptero listo. Usa el joystick.':'Vehículo listo. ¡Conduce!')}else say('Acércate a un coche o helicóptero.')};
+const stick=$('stick'),nub=$('nub');let pointer=null;stick.onpointerdown=e=>{pointer=e.pointerId;stick.setPointerCapture(pointer);updateStick(e)};stick.onpointermove=e=>{if(pointer===e.pointerId)updateStick(e)};stick.onpointerup=stick.onpointercancel=()=>{pointer=null;move={x:0,y:0};nub.style.transform='translate(0,0)'};
+function updateStick(e){const r=stick.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,len=Math.hypot(dx,dy),m=Math.min(38,len),a=Math.atan2(dy,dx);move={x:Math.cos(a)*m/38,y:Math.sin(a)*m/38};nub.style.transform=`translate(${move.x*38}px,${move.y*38}px)`}
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);gem.rotation.y+=dt;gem.position.y=2+Math.sin(performance.now()*.002)*.25;
+if(!started){const t=performance.now()*.00012;camera.position.set(Math.sin(t)*78,34,Math.cos(t)*78);camera.lookAt(0,8,0)}
+if(started){const target=driving||player;const speed=driving?(driving.userData.type==='heli'?12:18):(running?13:6)+(player.userData.boost||0);target.position.x+=move.x*speed*dt;target.position.z+=move.y*speed*dt;if(Math.abs(move.x)+Math.abs(move.y)>.05)target.rotation.y=Math.atan2(move.x,move.y);
+if(driving?.userData.type==='heli'){target.position.y=Math.max(0,target.position.y+(move.y<-.3?4*dt:0));if(driving.userData.rotor)driving.userData.rotor.rotation.y+=dt*15}
+if(!driving){if(selected==='Sara'&&fly)player.position.y=Math.max(1.5,player.position.y+(move.y<-.2?5*dt:0));else{velY-=22*dt;player.position.y+=velY*dt;if(player.position.y<0){player.position.y=0;velY=0}}}
+if(!hasGem&&player.position.distanceTo(gem.position)<3.5){hasGem=true;scene.remove(gem);$('mission').textContent='GEMA ENCONTRADA · PODERES ACTIVADOS';say('¡Encontraste la GEMA! Ya puedes usar tu poder.')}
+if(possessEnd&&performance.now()>possessEnd){possessEnd=0;say('La posesión terminó.')}
+}
+const follow=driving||player;camera.position.lerp(new THREE.Vector3(follow.position.x,follow.position.y+5.5,follow.position.z+10),.09);camera.lookAt(follow.position.x,follow.position.y+1.3,follow.position.z);renderer.render(scene,camera)}
+animate();setTimeout(()=>$('loading').remove(),850);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
